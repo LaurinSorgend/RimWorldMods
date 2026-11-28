@@ -11,9 +11,17 @@ namespace AnimalFamilyTree
 
         private enum Swatch { Box, Lines, None }
 
+        private const int EntryCount = 6;
+
+        /// <summary>Where the legend box sits inside the tree area.</summary>
+        public static Rect BoxRect(Rect treeArea)
+        {
+            return new Rect(treeArea.xMax - Width - 8f, treeArea.y + 8f, Width, EntryCount * RowHeight + 12f);
+        }
+
         public static void Draw(Rect treeArea)
         {
-            var entries = new (Color color, Swatch swatch, string key)[]
+            var entries = new (Color color, Swatch swatch, string key)[EntryCount]
             {
                 (NodeDrawer.RootColor, Swatch.Box, "AFT.Legend.Self"),
                 (NodeDrawer.ColonyColor, Swatch.Box, "AFT.Legend.Colony"),
@@ -22,7 +30,7 @@ namespace AnimalFamilyTree
                 (Color.white, Swatch.Lines, "AFT.Legend.Families"),
                 (Color.white, Swatch.None, "AFT.Legend.Hover"),
             };
-            var box = new Rect(treeArea.xMax - Width - 8f, treeArea.y + 8f, Width, entries.Length * RowHeight + 12f);
+            Rect box = BoxRect(treeArea);
             Widgets.DrawWindowBackground(box);
             Text.Font = GameFont.Tiny;
             Text.Anchor = TextAnchor.MiddleLeft;

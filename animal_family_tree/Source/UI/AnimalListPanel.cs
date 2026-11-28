@@ -9,7 +9,7 @@ namespace AnimalFamilyTree
     /// <summary>Left panel: search box, species and life filters, scrollable animal list.</summary>
     public class AnimalListPanel
     {
-        private enum LifeFilter { Alive, Dead, All }
+        private enum LifeFilter { Alive, Dead, Gone, All }
 
         private const float RowHeight = 40f;
         private const float ControlHeight = 28f;
@@ -22,6 +22,7 @@ namespace AnimalFamilyTree
 
         private List<LineageRecord> cached = new List<LineageRecord>();
         private string cacheKey;
+        private LineageTracker cachedFor;
 
         public void Draw(Rect rect, string selectedId, Action<string> onSelect)
         {
@@ -53,7 +54,7 @@ namespace AnimalFamilyTree
                 OpenSpeciesMenu(tracker);
             Rect right = row.RightHalf();
             if (Widgets.ButtonText(new Rect(right.x + 2f, right.y, right.width - 2f, right.height), LifeLabel()))
-                life = (LifeFilter)(((int)life + 1) % 3);
+                life = (LifeFilter)(((int)life + 1) % 4);
 
             row.y += ControlHeight + 4f;
             row.height = 24f;
@@ -92,9 +93,10 @@ namespace AnimalFamilyTree
         private void RefreshCache(LineageTracker tracker)
         {
             string key = $"{tracker.Version}|{search}|{species?.defName}|{life}|{includeRelatives}";
-            if (key == cacheKey)
+            if (key == cacheKey && tracker == cachedFor)
                 return;
             cacheKey = key;
+            cachedFor = tracker;
             cached = tracker.AllRecords.Where(Matches)
                 .OrderBy(r => r.kind?.label ?? "")
                 .ThenBy(r => r.DisplayName)
@@ -107,12 +109,22 @@ namespace AnimalFamilyTree
                 return false;
             if (species != null && rec.Race != species)
                 return false;
-            bool alive = !rec.IsDead && !rec.gone;
-            if ((life == LifeFilter.Alive && !alive) || (life == LifeFilter.Dead && alive))
+            if (!MatchesLife(rec))
                 return false;
             return search.NullOrEmpty()
                 || rec.DisplayName.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0
                 || (rec.kind?.label ?? "").IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private bool MatchesLife(LineageRecord rec)
+        {
+            switch (life)
+            {
+                case LifeFilter.Alive: return !rec.IsDead && !rec.gone;
+                case LifeFilter.Dead: return rec.IsDead;
+                case LifeFilter.Gone: return rec.gone && !rec.IsDead;
+                default: return true;
+            }
         }
 
         private void DrawList(Rect rect, LineageTracker tracker, string selectedId, Action<string> onSelect)

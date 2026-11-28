@@ -39,7 +39,7 @@ namespace AnimalFamilyTree
                 return Greats(up - 2) + Gendered(g, "Aunt", "Uncle", "AuntOrUncle");
             if (up == 1)
                 return Greats(down - 2) + Gendered(g, "Niece", "Nephew", "NieceOrNephew");
-            return Key("Cousin");
+            return up == 2 && down == 2 ? Key("Cousin") : Key("Relative");
         }
 
         private static string SiblingLabel(FamilyNode node, FamilyGraph graph, LineageTracker tracker)

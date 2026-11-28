@@ -57,10 +57,11 @@ namespace AnimalFamilyTree
             var byKey = new Dictionary<string, TreeFamily>();
             foreach (FamilyNode child in graph.nodes.Values)
             {
-                var parents = graph.ParentsInGraph(child.id).Take(2).OrderBy(id => id).ToList();
+                int row = rowOf[child.id];
+                var parents = graph.ParentsInGraph(child.id).Where(p => rowOf[p] < row)
+                    .Take(2).OrderBy(id => id).ToList();
                 if (parents.Count == 0)
                     continue;
-                int row = rowOf[child.id];
                 string key = string.Join("|", parents) + "#" + row;
                 if (!byKey.TryGetValue(key, out var family))
                     byKey[key] = family = new TreeFamily { parents = parents, row = row };
@@ -111,9 +112,7 @@ namespace AnimalFamilyTree
             for (int i = 0; i < layout.families.Count; i++)
             {
                 TreeFamily f = layout.families[i];
-                float laneY = f.row == 0
-                    ? layout.RowTop(0) - BottomMargin
-                    : layout.RowTop(f.row - 1) + TreeLayout.NodeHeight + TopMargin + f.lane * LaneSpacing;
+                float laneY = layout.RowTop(f.row - 1) + TreeLayout.NodeHeight + TopMargin + f.lane * LaneSpacing;
                 var busXs = new List<float>();
                 foreach (string parent in f.parents)
                 {

@@ -25,6 +25,7 @@ namespace AnimalFamilyTree
         private FamilyGraph graph;
         private TreeLayout layout;
         private string builtKey;
+        private LineageTracker shownTracker;
         private bool buildFailed;
 
         public MainTabWindow_AnimalFamilyTree()
@@ -48,6 +49,7 @@ namespace AnimalFamilyTree
         public override void PreOpen()
         {
             base.PreOpen();
+            ResetIfGameChanged();
             LineageTracker.Instance?.Scan();
             ApplyPendingRoot();
         }
@@ -66,6 +68,7 @@ namespace AnimalFamilyTree
 
         public override void DoWindowContents(Rect inRect)
         {
+            ResetIfGameChanged();
             Rect listRect = new Rect(inRect.x, inRect.y, ListWidth, inRect.height);
             Rect treeRect = new Rect(listRect.xMax + Gap, inRect.y, inRect.width - ListWidth - Gap, inRect.height);
             listPanel.Draw(listRect, rootId, id => SelectRoot(id, true));
@@ -83,7 +86,7 @@ namespace AnimalFamilyTree
             if (graph == null)
                 DrawCenteredMessage(body, EmptyMessage());
             else
-                canvas.Draw(body.ContractedBy(1f), graph, layout);
+                canvas.Draw(body.ContractedBy(1f), graph, layout, showLegend && Mouse.IsOver(Legend.BoxRect(body)));
             if (showLegend)
                 Legend.Draw(body);
             DrawFooter(footer);
@@ -117,7 +120,7 @@ namespace AnimalFamilyTree
             Text.Anchor = TextAnchor.MiddleLeft;
             string text = "AFT.MouseControls".Translate();
             if (graph != null && graph.truncated)
-                text = "AFT.Truncated".Translate(AnimalFamilyTreeMod.Settings.maxNodes) + "    " + text;
+                text = "AFT.Truncated".Translate() + "    " + text;
             Widgets.Label(footer, text);
             Text.Anchor = TextAnchor.UpperLeft;
             GUI.color = Color.white;
@@ -165,6 +168,22 @@ namespace AnimalFamilyTree
                 layout = null;
                 buildFailed = true;
             }
+        }
+
+        /// <summary>The window survives loading another save, so drop everything from the old game.</summary>
+        private void ResetIfGameChanged()
+        {
+            var tracker = LineageTracker.Instance;
+            if (tracker == shownTracker)
+                return;
+            shownTracker = tracker;
+            builtKey = null;
+            graph = null;
+            layout = null;
+            rootId = null;
+            history.Clear();
+            canvas.SelectedId = null;
+            canvas.ResetView();
         }
 
         private void ApplyPendingRoot()

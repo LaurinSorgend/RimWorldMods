@@ -38,6 +38,8 @@ namespace AnimalFamilyTree
         public override void FinalizeInit()
         {
             RebuildLiveCache();
+            if (MarkMissingGone())
+                MarkChanged();
             Scan();
         }
 
@@ -106,7 +108,7 @@ namespace AnimalFamilyTree
                 LineageRecord rec = GetRecord(pair.Key);
                 if (pair.Value.Discarded)
                 {
-                    changed |= MarkGone(pair.Key, rec);
+                    changed |= MarkGone(pair.Key, rec, pair.Value);
                     continue;
                 }
                 if (followFormer && rec != null && rec.wasColony && !pair.Value.Dead)
@@ -117,13 +119,13 @@ namespace AnimalFamilyTree
             return changed;
         }
 
-        private bool MarkGone(string id, LineageRecord rec)
+        private bool MarkGone(string id, LineageRecord rec, Pawn pawn)
         {
             livePawns.Remove(id);
-            if (rec == null || rec.gone)
+            if (rec == null)
                 return false;
-            rec.gone = true;
-            return true;
+            bool changed = pawn.Dead && rec.UpdateLife(pawn);
+            return rec.MarkGone() | changed;
         }
 
         private bool TrackWithRelatives(Pawn pawn, bool inColony)
@@ -162,6 +164,18 @@ namespace AnimalFamilyTree
                 if (records.ContainsKey(id))
                     livePawns[id] = pawn;
             }
+        }
+
+        /// <summary>Marks living records whose pawn no longer exists after loading as gone.</summary>
+        private bool MarkMissingGone()
+        {
+            bool changed = false;
+            foreach (LineageRecord rec in records.Values)
+            {
+                if (!rec.IsDead && !livePawns.ContainsKey(rec.id))
+                    changed |= rec.MarkGone();
+            }
+            return changed;
         }
 
         private void RebuildChildIndex()

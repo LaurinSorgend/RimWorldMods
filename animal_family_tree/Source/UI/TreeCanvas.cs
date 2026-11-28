@@ -16,6 +16,7 @@ namespace AnimalFamilyTree
         private float zoom = 1f;
         private bool dragging;
         private bool needsReset = true;
+        private bool mouseBlocked;
 
         public string SelectedId { get; set; }
 
@@ -27,8 +28,10 @@ namespace AnimalFamilyTree
             needsReset = true;
         }
 
-        public void Draw(Rect rect, FamilyGraph graph, TreeLayout layout)
+        /// <param name="mouseBlocked">True while the mouse is over something drawn on top of the canvas.</param>
+        public void Draw(Rect rect, FamilyGraph graph, TreeLayout layout, bool mouseBlocked)
         {
+            this.mouseBlocked = mouseBlocked;
             Widgets.BeginGroup(rect);
             Rect local = rect.AtZero();
             if (needsReset)
@@ -57,7 +60,7 @@ namespace AnimalFamilyTree
         private string FocusId(Rect local, TreeLayout layout)
         {
             Vector2 mouse = Event.current.mousePosition;
-            if (local.Contains(mouse))
+            if (!mouseBlocked && local.Contains(mouse))
             {
                 foreach (var pair in layout.rects)
                 {
@@ -100,6 +103,8 @@ namespace AnimalFamilyTree
                     continue;
                 Pawn pawn = tracker.TryGetLivePawn(node.id);
                 NodeDrawer.Draw(r, node, pawn, node.id == graph.rootId, node.id == SelectedId, zoom);
+                if (mouseBlocked)
+                    continue;
                 TooltipHandler.TipRegion(r, new TipSignal(() => NodeDrawer.Tooltip(node, pawn, graph),
                     node.id.GetHashCode()));
                 HandleNodeClick(r, node);
@@ -129,7 +134,7 @@ namespace AnimalFamilyTree
         private void HandleCanvasInput(Rect local)
         {
             Event e = Event.current;
-            bool over = local.Contains(e.mousePosition);
+            bool over = !mouseBlocked && local.Contains(e.mousePosition);
             if (dragging && !Input.GetMouseButton(0) && !Input.GetMouseButton(2))
                 dragging = false;
             switch (e.type)

@@ -15,8 +15,8 @@ namespace AnimalFamilyTree
 
         public bool IsMate => mateOf != null;
 
-        /// <summary>Generation relative to the root: negative = older.</summary>
-        public int Generation => IsMate ? mateOf.Generation : down - up;
+        /// <summary>Tree row relative to the root: negative = older. Always below every parent in the tree.</summary>
+        public int Generation { get; internal set; }
     }
 
     /// <summary>The set of relatives shown around a root animal.</summary>
@@ -47,6 +47,7 @@ namespace AnimalFamilyTree
             var graph = new FamilyGraph(tracker, rootId, settings);
             graph.CollectBloodRelatives(rootRec);
             graph.CollectMates();
+            graph.AssignGenerations();
             RelationNamer.NameAll(graph, tracker);
             return graph;
         }
@@ -59,6 +60,39 @@ namespace AnimalFamilyTree
         public IEnumerable<string> ChildrenInGraph(string id)
         {
             return tracker.ChildIdsOf(id).Where(nodes.ContainsKey);
+        }
+
+        /// <summary>
+        /// Starts from blood distance, then pushes every animal below all its parents and keeps
+        /// mates level with their partner. Needed because inbred animals are reached on several paths.
+        /// </summary>
+        private void AssignGenerations()
+        {
+            foreach (FamilyNode n in nodes.Values)
+                n.Generation = n.down - n.up;
+            for (int pass = 0; pass <= nodes.Count; pass++)
+            {
+                if (!PushBelowParents())
+                    break;
+            }
+        }
+
+        private bool PushBelowParents()
+        {
+            bool moved = false;
+            foreach (FamilyNode n in nodes.Values)
+            {
+                int wanted = n.Generation;
+                foreach (string parentId in ParentsInGraph(n.id))
+                    wanted = System.Math.Max(wanted, nodes[parentId].Generation + 1);
+                if (n.IsMate)
+                    wanted = System.Math.Max(wanted, n.mateOf.Generation);
+                if (wanted == n.Generation)
+                    continue;
+                n.Generation = wanted;
+                moved = true;
+            }
+            return moved;
         }
 
         private void CollectBloodRelatives(LineageRecord rootRec)
