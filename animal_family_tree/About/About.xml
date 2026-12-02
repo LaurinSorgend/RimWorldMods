@@ -3,7 +3,7 @@
   <name>Animal Family Tree</name>
   <author>Laurin</author>
   <packageId>laurinsorgend.rimworldmods.animalfamilytree</packageId>
-  <modVersion>0.1.1</modVersion>
+  <modVersion>0.1.2</modVersion>
   <url>https://github.com/LaurinSorgend/RimWorldMods/tree/main/animal_family_tree</url>
   <supportedVersions>
     <li>1.6</li>
