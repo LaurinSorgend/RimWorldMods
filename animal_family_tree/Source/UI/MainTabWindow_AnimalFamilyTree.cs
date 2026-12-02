@@ -50,7 +50,6 @@ namespace AnimalFamilyTree
         {
             base.PreOpen();
             ResetIfGameChanged();
-            LineageTracker.Instance?.Scan();
             ApplyPendingRoot();
         }
 

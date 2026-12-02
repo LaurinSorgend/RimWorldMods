@@ -123,7 +123,7 @@ namespace AnimalFamilyTree
         {
             int offset = GenTicks.TicksAbs - Find.TickManager.TicksGame;
             int deathGameTick = pawn.Corpse?.timeOfDeath ?? Find.TickManager.TicksGame;
-            return deathGameTick + offset;
+            return (long)deathGameTick + offset;
         }
 
         private static bool Set<T>(ref T field, T value)

@@ -15,7 +15,7 @@ RimWorld mod that draws family trees for your colony's animals. Supports RimWorl
 
 RimWorld stores animal parentage as `Parent` relations on the pawn. It deletes dead and off-map animals fairly quickly, and their relations go with them. The mod saves its own data instead:
 
-- `LineageTracker` is a `GameComponent`. Once per in-game hour, and whenever the tab opens, it scans player-faction animals together with their parents and offspring.
+- `LineageTracker` is a `GameComponent`. Every 250 game ticks, it scans player-faction animals together with their parents and offspring.
 - Each animal gets a `LineageRecord` with its load ID, name, `PawnKindDef`, gender, birth tick, death tick and parent IDs. Parent IDs are only ever added, never removed.
 - The records are written to the save file. The tree is built from the records, and the live pawn is used for icons and map actions while it still exists.
 

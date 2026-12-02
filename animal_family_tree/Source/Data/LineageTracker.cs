@@ -6,16 +6,17 @@ using Verse;
 namespace AnimalFamilyTree
 {
     /// <summary>
-    /// Keeps lineage records for colony animals and their relatives, scanning once per in-game hour.
+    /// Keeps lineage records for colony animals and their relatives, scanning periodically on game ticks.
     /// </summary>
     public class LineageTracker : GameComponent
     {
-        private const int ScanInterval = GenDate.TicksPerHour;
+        private const int ScanInterval = GenTicks.TickRareInterval;
         private static readonly List<string> NoIds = new List<string>();
 
         private Dictionary<string, LineageRecord> records = new Dictionary<string, LineageRecord>();
         private readonly Dictionary<string, Pawn> livePawns = new Dictionary<string, Pawn>();
         private Dictionary<string, List<string>> childIndex;
+        private bool initialized;
 
         /// <summary>Increases whenever records change, so UI can cache derived data.</summary>
         public int Version { get; private set; }
@@ -31,16 +32,24 @@ namespace AnimalFamilyTree
         public override void ExposeData()
         {
             Scribe_Collections.Look(ref records, "records", LookMode.Value, LookMode.Deep);
-            if (Scribe.mode == LoadSaveMode.PostLoadInit && records == null)
-                records = new Dictionary<string, LineageRecord>();
+            Scribe_Values.Look(ref initialized, "initialized");
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                if (records == null)
+                    records = new Dictionary<string, LineageRecord>();
+                if (!initialized && records.Count > 0)
+                    initialized = true;
+            }
         }
 
         public override void FinalizeInit()
         {
             RebuildLiveCache();
-            if (MarkMissingGone())
-                MarkChanged();
-            Scan();
+            if (!initialized)
+            {
+                initialized = true;
+                Scan();
+            }
         }
 
         public override void GameComponentTick()
@@ -89,6 +98,7 @@ namespace AnimalFamilyTree
             foreach (Pawn pawn in ColonyAnimals().ToList())
                 changed |= TrackWithRelatives(pawn, true);
             changed |= RefreshCachedPawns();
+            changed |= MarkMissingGone();
             if (changed)
                 MarkChanged();
         }
@@ -166,13 +176,13 @@ namespace AnimalFamilyTree
             }
         }
 
-        /// <summary>Marks living records whose pawn no longer exists after loading as gone.</summary>
+        /// <summary>Marks living records whose pawn no longer exists in the live cache as gone.</summary>
         private bool MarkMissingGone()
         {
             bool changed = false;
             foreach (LineageRecord rec in records.Values)
             {
-                if (!rec.IsDead && !livePawns.ContainsKey(rec.id))
+                if (!rec.IsDead && !rec.gone && !livePawns.ContainsKey(rec.id))
                     changed |= rec.MarkGone();
             }
             return changed;

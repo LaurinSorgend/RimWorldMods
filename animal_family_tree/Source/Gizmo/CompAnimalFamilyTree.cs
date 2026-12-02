@@ -34,7 +34,6 @@ namespace AnimalFamilyTree
 
         private static void Open(Pawn pawn)
         {
-            LineageTracker.Instance?.Scan();
             MainTabWindow_AnimalFamilyTree.OpenFor(pawn.GetUniqueLoadID());
         }
     }
